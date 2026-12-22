@@ -1,7 +1,3 @@
-const frenchInput = document.getElementById("frenchWord");
-const englishInput = document.getElementById("englishWord");
-const categorySelect = document.getElementById("categorySelect");
-const tagsInput = document.getElementById("tagsInput");
 const wordList = document.getElementById("wordList");
 const searchInput = document.getElementById("searchInput");
 
@@ -14,7 +10,25 @@ const remainingCount = document.getElementById("remainingCount");
 
 let selectedTag = "";
 
-let vocabulary = JSON.parse(localStorage.getItem("vocabulary")) || [];
+const languages = ["French", "Spanish", "Italian", "German"];
+
+function normalizeWord(entry) {
+    if (!entry || typeof entry !== "object") return null;
+    const { french, ...rest } = entry;
+    const word = String(entry.word || french || "").trim();
+    const english = String(entry.english || "").trim();
+    if (!word || !english) return null;
+    return {
+        ...rest,
+        word,
+        english,
+        language: languages.includes(entry.language) ? entry.language : "French",
+        tags: Array.isArray(entry.tags) ? entry.tags : []
+    };
+}
+
+let vocabulary = (JSON.parse(localStorage.getItem("vocabulary")) || [])
+    .map(normalizeWord).filter(Boolean);
 let editIndex = null;
 
 const quizCategory = document.getElementById("quizCategory");
@@ -81,7 +95,8 @@ const navIndicator = document.getElementById("navIndicator");
 
 const wordModal = document.getElementById("wordModal");
 const modalTitle = document.getElementById("modalTitle");
-const modalFrench = document.getElementById("modalFrench");
+const modalLanguage = document.getElementById("modalLanguage");
+const modalWord = document.getElementById("modalWord");
 const modalEnglish = document.getElementById("modalEnglish");
 const modalCategory = document.getElementById("modalCategory");
 const modalTags = document.getElementById("modalTags");
@@ -89,8 +104,6 @@ const modalTags = document.getElementById("modalTags");
 const openAddModal = document.getElementById("openAddModal");
 const closeModalBtn = document.getElementById("closeModalBtn");
 const saveWordBtn = document.getElementById("saveWordBtn");
-
-let editingWordId = null;
 
 ///////////////////////////////////////////////////////
 
@@ -106,19 +119,20 @@ function renderWords(sortByAlphabet = false, alphabet = "") {
     wordList.innerHTML = "";
 
     const sortedWords = [...vocabulary].sort((a, b) =>
-        a.french.localeCompare(b.french, undefined, { sensitivity: "base" }) * (sortToggle.checked ? 1 : -1)
+        a.word.localeCompare(b.word, undefined, { sensitivity: "base" }) * (sortToggle.checked ? 1 : -1)
     );
 
     let filtered = [];
 
     if (sortByAlphabet) {
-        filtered = sortedWords.filter(word => word.french.charAt(0).toLowerCase() === alphabet.toLowerCase());
+        filtered = sortedWords.filter(word => word.word.charAt(0).toLowerCase() === alphabet.toLowerCase());
     }
     else {
         filtered = sortedWords.filter(word => {
             const matchesSearch =
-                word.french.toLowerCase().includes(search) ||
+                word.word.toLowerCase().includes(search) ||
                 word.english.toLowerCase().includes(search) ||
+                word.language.toLowerCase().includes(search) ||
                 word.tags?.join(",").toLowerCase().includes(search);
 
             const matchesCategory = !category || word.category === category;
@@ -129,14 +143,17 @@ function renderWords(sortByAlphabet = false, alphabet = "") {
         });
     }
 
-    filtered.forEach((word, index) => {
+    filtered.forEach(word => {
+        const index = vocabulary.indexOf(word);
         const li = document.createElement("li");
 
         const span = document.createElement("span");
-        span.innerHTML = `
-            <strong>${word.french}</strong> → ${word.english}
-            <em class="category">(${word.category || "Uncategorized"})</em>
-            `;
+        const term = document.createElement("strong");
+        term.textContent = word.word;
+        const details = document.createElement("em");
+        details.className = "category";
+        details.textContent = `(${word.language} · ${word.category || "Uncategorized"})`;
+        span.append(term, document.createTextNode(` → ${word.english}`), details);
         if (word.learned) {
             span.classList.add("learned");
             li.classList.add("learned");
@@ -175,7 +192,7 @@ function renderWords(sortByAlphabet = false, alphabet = "") {
         deleteBtn.style.color = "white";
         deleteBtn.onclick = () => {
             showConfirm(
-                `Are you sure you want to delete word '${word.french}'?`,
+                `Are you sure you want to delete word '${word.word}'?`,
                 () => {
                     vocabulary.splice(index, 1);
                     saveToStorage();
@@ -285,7 +302,7 @@ function nextQuestion() {
     const randomIndex = Math.floor(Math.random() * quizWords.length);
     currentQuestion = quizWords[randomIndex];
 
-    quizQuestion.textContent = `Translate: ${currentQuestion.french}`;
+    quizQuestion.textContent = `Translate from ${currentQuestion.language}: ${currentQuestion.word}`;
     quizScore.textContent = `Score: ${score} / ${totalQuestions}`;
 }
 
@@ -316,7 +333,8 @@ submitAnswerBtn.onclick = () => {
     updateStreakUI();
 
     quizResults.push({
-        french: word.french,
+        word: word.word,
+        language: word.language,
         correctAnswer,
         userAnswer,
         isCorrect
@@ -346,7 +364,7 @@ function showQuestion() {
     const word = quizWords[currentIndex];
 
     quizQuestion.textContent =
-        `(${currentIndex + 1}/${quizWords.length}) Translate: ${word.french}`;
+        `(${currentIndex + 1}/${quizWords.length}) Translate from ${word.language}: ${word.word}`;
 
     quizScore.textContent = `Score: ${score}`;
 
@@ -403,7 +421,7 @@ function reviewWrongAnswers() {
     quizFeedback.innerHTML = wrongAnswers
         .map(r => `
             <div class="review-item">
-                <strong>${r.french}</strong><br/>
+                <strong>${r.word}</strong> (${r.language})<br/>
                 Your Answer: <span class="wrong">${r.userAnswer || "(blank)"}</span><br/>
                 Correct Answer: <span class="correct">${r.correctAnswer}</span>
             </div>
@@ -612,10 +630,12 @@ document.querySelectorAll("button").forEach(button => {
 });
 
 openAddModal.onclick = () => {
-    editingWordId = null;
+    editIndex = null;
     modalTitle.textContent = "Add Word";
 
-    modalFrench.value = "";
+    modalLanguage.value = "French";
+    modalWord.value = "";
+    modalWord.placeholder = "French word";
     modalEnglish.value = "";
     modalCategory.value = "";
     modalTags.value = "";
@@ -623,24 +643,31 @@ openAddModal.onclick = () => {
     wordModal.classList.remove("hidden");
 };
 
+modalLanguage.onchange = () => {
+    modalWord.placeholder = `${modalLanguage.value} word`;
+};
+
 closeModalBtn.onclick = () => {
+    editIndex = null;
     wordModal.classList.add("hidden");
 };
 
 saveWordBtn.onclick = () => {
 
-    const french = modalFrench.value.trim();
+    const word = modalWord.value.trim();
+    const language = modalLanguage.value;
     const english = modalEnglish.value.trim();
     const category = modalCategory.value;
     const tags = modalTags.value.split(",").map(t => t.trim()).filter(Boolean);
 
-    if (!french || !english) {
-        alert("Enter both French and English words");
+    if (!word || !english) {
+        alert("Enter a word in the selected language and its English meaning.");
         return;
     }
 
     const wordData = {
-        french,
+        word,
+        language,
         english,
         learned: false,
         category,
@@ -650,7 +677,8 @@ saveWordBtn.onclick = () => {
     if (editIndex !== null) {
         vocabulary[editIndex] = {
             ...vocabulary[editIndex],
-            french,
+            word,
+            language,
             english,
             category,
             tags
@@ -662,7 +690,7 @@ saveWordBtn.onclick = () => {
         showToast("Word Added", "success");
     }
 
-    modalFrench.value = "";
+    modalWord.value = "";
     modalEnglish.value = "";
     modalCategory.value = "";
     modalTags.value = "";
@@ -671,7 +699,7 @@ saveWordBtn.onclick = () => {
     renderTagFilters();
     populateQuizTags();
     updateStats();
-    renderWords(false, editIndex);
+    renderWords();
 
     wordModal.classList.add("hidden");
 
@@ -682,9 +710,9 @@ function loadForEdit(index) {
     modalTitle.textContent = "Edit Word";
 
     const word = vocabulary[index];
-    editingWordId = word.id;
-
-    modalFrench.value = word.french;
+    modalLanguage.value = word.language;
+    modalWord.placeholder = `${word.language} word`;
+    modalWord.value = word.word;
     modalEnglish.value = word.english;
     modalCategory.value = word.category || "";
     modalTags.value = (word.tags || []).join(", ");
@@ -738,16 +766,24 @@ function handleImport(event) {
 }
 
 function mergeVocabulary(importedWords) {
-    const existing = getVocabularyFromStorage();
-
-    const merged = [...existing];
-
-    importedWords.forEach(word => {
-        const exists = existing.some(w => w.word === word.word);
-        if (!exists) merged.push(word);
+    const normalized = importedWords.map(normalizeWord);
+    if (normalized.some(word => !word)) {
+        alert("Invalid vocabulary format. Each word needs a word and an English meaning.");
+        return;
+    }
+    normalized.forEach(word => {
+        const exists = vocabulary.some(w =>
+            w.language === word.language &&
+            w.word.toLowerCase() === word.word.toLowerCase() &&
+            w.english.toLowerCase() === word.english.toLowerCase()
+        );
+        if (!exists) vocabulary.push(word);
     });
 
-    saveVocabularyToStorage(merged);
+    saveToStorage();
+    renderWords();
+    renderTagFilters();
+    populateQuizTags();
     alert("Vocabulary imported successfully!");
 }
 

@@ -181,10 +181,12 @@ body.dark li.learned {
     background: white;
     padding: 20px;
     border-radius: 10px;
-    width: 300px;
+    width: 400px;
+    max-width: 400px;
     text-align: center;
     box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
     animation: fadeIn 0.2s ease;
+    /* animation: modalPop 0.25s ease; */
 }
 
 .modal-actions {
@@ -499,14 +501,6 @@ button {
     align-items: center;
     justify-content: center;
     z-index: 1000;
-}
-
-.modal-content {
-    background: white;
-    padding: 20px;
-    border-radius: 12px;
-    width: 320px;
-    animation: modalPop 0.25s ease;
 }
 
 @keyframes modalPop {
