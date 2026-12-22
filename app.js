@@ -3,12 +3,15 @@ const searchInput = document.getElementById("searchInput");
 
 const categoryFilter = document.getElementById("categoryFilter");
 const tagFilters = document.getElementById("tagFilters");
+const languageFilter = document.getElementById("languageFilter");
 
 const totalCount = document.getElementById("totalCount");
 const learnedCount = document.getElementById("learnedCount");
 const remainingCount = document.getElementById("remainingCount");
 
 let selectedTag = "";
+let selectedLetter = "";
+let selectedLanguage = "French";
 
 const languages = ["French", "Spanish", "Italian", "German"];
 
@@ -51,6 +54,7 @@ let totalQuestions = 0;
 
 let currentIndex = 0;
 let quizResults = [];
+let nextQuestionTimer = null;
 
 
 const confirmModal = document.getElementById("confirmModal");
@@ -111,24 +115,18 @@ function saveToStorage() {
     localStorage.setItem("vocabulary", JSON.stringify(vocabulary));
 }
 
-function renderWords(sortByAlphabet = false, alphabet = "") {
+function renderWords() {
 
     const search = searchInput.value.toLowerCase();
     const category = categoryFilter.value;
 
     wordList.innerHTML = "";
 
-    const sortedWords = [...vocabulary].sort((a, b) =>
+    const sortedWords = vocabulary.filter(word => word.language === selectedLanguage).sort((a, b) =>
         a.word.localeCompare(b.word, undefined, { sensitivity: "base" }) * (sortToggle.checked ? 1 : -1)
     );
 
-    let filtered = [];
-
-    if (sortByAlphabet) {
-        filtered = sortedWords.filter(word => word.word.charAt(0).toLowerCase() === alphabet.toLowerCase());
-    }
-    else {
-        filtered = sortedWords.filter(word => {
+    const filtered = sortedWords.filter(word => {
             const matchesSearch =
                 word.word.toLowerCase().includes(search) ||
                 word.english.toLowerCase().includes(search) ||
@@ -138,10 +136,11 @@ function renderWords(sortByAlphabet = false, alphabet = "") {
             const matchesCategory = !category || word.category === category;
 
             const matchesTag = !selectedTag || word.tags?.includes(selectedTag);
+            const matchesLetter = !selectedLetter ||
+                word.word.charAt(0).toUpperCase() === selectedLetter;
 
-            return matchesSearch && matchesCategory && matchesTag;
-        });
-    }
+            return matchesSearch && matchesCategory && matchesTag && matchesLetter;
+    });
 
     filtered.forEach(word => {
         const index = vocabulary.indexOf(word);
@@ -218,13 +217,39 @@ function renderWords(sortByAlphabet = false, alphabet = "") {
 }
 
 searchInput.oninput = (e) => {
-    renderWords(false, e.target.value);
+    renderWords();
 };
+categoryFilter.onchange = renderWords;
+
+function setLanguage(language) {
+    if (!languages.includes(language)) return;
+    selectedLanguage = language;
+    languageFilter.value = language;
+    selectedTag = "";
+    selectedLetter = "";
+    searchInput.value = "";
+    categoryFilter.value = "";
+    document.querySelectorAll("#alphabetList a").forEach(link => {
+        link.className = "alphabet-chip-inactive";
+    });
+    clearTimeout(nextQuestionTimer);
+    resetQuiz(true);
+    renderWords();
+    renderTagFilters();
+    populateQuizTags();
+}
+
+languageFilter.value = selectedLanguage;
+languageFilter.onchange = () => setLanguage(languageFilter.value);
+
+function languageWords() {
+    return vocabulary.filter(word => word.language === selectedLanguage);
+}
 
 function renderTagFilters() {
     tagFilters.innerHTML = "";
 
-    const allTags = [...new Set(vocabulary.flatMap(w => w.tags))];
+    const allTags = [...new Set(languageWords().flatMap(w => w.tags))];
 
     allTags.forEach(tag => {
         if (!tag) return;
@@ -245,8 +270,8 @@ function renderTagFilters() {
 }
 
 function updateStats() {
-    const total = vocabulary.length;
-    const learned = vocabulary.filter(w => w.learned).length;
+    const total = languageWords().length;
+    const learned = languageWords().filter(w => w.learned).length;
 
     totalCount.textContent = total;
     learnedCount.textContent = learned;
@@ -255,8 +280,9 @@ function updateStats() {
 
 function populateQuizTags() {
     quizTag.innerHTML = `<option value="">All Tags</option>`;
+    quizTag.value = "";
 
-    const allTags = [...new Set(vocabulary.flatMap(w => w.tags))];
+    const allTags = [...new Set(languageWords().flatMap(w => w.tags))];
 
     allTags.forEach(tag => {
         const option = document.createElement("option");
@@ -267,11 +293,12 @@ function populateQuizTags() {
 }
 
 function startQuiz() {
+    clearTimeout(nextQuestionTimer);
 
     const selectedCategory = quizCategory.value;
     const selectedTag = quizTag.value;
 
-    quizWords = vocabulary.filter(word => {
+    quizWords = languageWords().filter(word => {
         const matchCategory = !selectedCategory || word.category === selectedCategory;
         const matchTag = !selectedTag || word.tags.includes(selectedTag);
         return matchCategory && matchTag;
@@ -289,6 +316,9 @@ function startQuiz() {
     quizResults = [];
 
     quizBox.classList.remove("hidden");
+    quizAnswer.style.display = "block";
+    submitAnswerBtn.style.display = "block";
+    concludeQuizBtn.style.display = "block";
 
     showQuestion();
 };
@@ -342,7 +372,7 @@ submitAnswerBtn.onclick = () => {
 
     currentIndex++;
 
-    setTimeout(showQuestion, 800);
+    nextQuestionTimer = setTimeout(showQuestion, 800);
 };
 
 function shuffle(array) {
@@ -403,7 +433,7 @@ function finishQuiz(concludedEarly = false) {
 
     document
         .getElementById("restartQuizBtn")
-        .onclick = resetQuiz;
+        .onclick = () => resetQuiz();
 
     if (wrongAnswers.length) {
         document
@@ -431,7 +461,8 @@ function reviewWrongAnswers() {
     quizScore.textContent = "";
 }
 
-function resetQuiz() {
+function resetQuiz(preserveStreak = false) {
+    clearTimeout(nextQuestionTimer);
 
     quizBox.classList.add("hidden");
 
@@ -443,8 +474,10 @@ function resetQuiz() {
     quizFeedback.textContent = "";
     quizScore.textContent = "";
 
-    streak = 0;
-    saveStreak();
+    if (!preserveStreak) {
+        streak = 0;
+        saveStreak();
+    }
     updateStreakUI();
 
 }
@@ -633,9 +666,9 @@ openAddModal.onclick = () => {
     editIndex = null;
     modalTitle.textContent = "Add Word";
 
-    modalLanguage.value = "French";
+    modalLanguage.value = selectedLanguage;
     modalWord.value = "";
-    modalWord.placeholder = "French word";
+    modalWord.placeholder = `${selectedLanguage} word`;
     modalEnglish.value = "";
     modalCategory.value = "";
     modalTags.value = "";
@@ -696,6 +729,7 @@ saveWordBtn.onclick = () => {
     modalTags.value = "";
 
     saveToStorage();
+    if (language !== selectedLanguage) setLanguage(language);
     renderTagFilters();
     populateQuizTags();
     updateStats();
@@ -804,12 +838,11 @@ function renderAlphabetList() {
 
 function filterByAlphabet(alphaLink, letter) {
 
-    let filterByAlphabet = true;
 
     if (alphaLink.classList.contains("alphabet-chip-active")) {
         alphaLink.classList.remove("alphabet-chip-active");
         alphaLink.classList.add("alphabet-chip-inactive");
-        filterByAlphabet = false;
+        selectedLetter = "";
     }
     else {
 
@@ -820,9 +853,10 @@ function filterByAlphabet(alphaLink, letter) {
 
         alphaLink.classList.remove("alphabet-chip-inactive");
         alphaLink.classList.add("alphabet-chip-active");
+        selectedLetter = letter;
     }
 
-    renderWords(filterByAlphabet, letter);
+    renderWords();
 }
 ////////////////////////////////////////////////////
 

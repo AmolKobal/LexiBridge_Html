@@ -11,6 +11,14 @@ body {
     padding: 20px;
 }
 
+.language-picker {
+    margin-bottom: 16px;
+}
+
+.language-picker label {
+    font-weight: bold;
+}
+
 h1 {
     text-align: center;
     color: #333;

@@ -21,6 +21,16 @@
             </label>
         </header>
 
+        <div class="language-picker">
+            <label for="languageFilter">Learning language</label>
+            <select id="languageFilter">
+                <option selected>French</option>
+                <option>Spanish</option>
+                <option>Italian</option>
+                <option>German</option>
+            </select>
+        </div>
+
         <div class="nav-buttons">
             <button id="showVocabBtn">📚 Vocabulary</button>
             <button id="showQuizBtn">🧠 Quiz</button>
@@ -43,9 +53,9 @@
                     <button class="smallBtn" onclick="triggerExport()">Export</button>
                 </div>
 
-                <input id="searchInput" onchange="renderWords(false, this.value)" placeholder="Search words..." />
+                <input id="searchInput" placeholder="Search words..." />
 
-                <select id="categoryFilter" onchange="renderWords(false, this.value)">
+                <select id="categoryFilter">
                     <option value="">All Categories</option>
                     <option>Verb</option>
                     <option>Noun</option>
