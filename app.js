@@ -82,7 +82,6 @@ const vocabSection = document.getElementById("vocabSection");
 const quizSection = document.getElementById("quizSection");
 
 const showVocabBtn = document.getElementById("showVocabBtn");
-const showAddBtn = document.getElementById("showAddBtn");
 const showQuizBtn = document.getElementById("showQuizBtn");
 
 const navButtons = [
@@ -146,13 +145,20 @@ function renderWords() {
         const index = vocabulary.indexOf(word);
         const li = document.createElement("li");
 
-        const span = document.createElement("span");
+        const span = document.createElement("div");
+        span.className = "word-info";
+        const text = document.createElement("div");
+        text.className = "word-text";
         const term = document.createElement("strong");
         term.textContent = word.word;
         const details = document.createElement("em");
         details.className = "category";
         details.textContent = `(${word.language} · ${word.category || "Uncategorized"})`;
-        span.append(term, document.createTextNode(` → ${word.english}`), details);
+        const meaning = document.createElement("span");
+        meaning.className = "word-meaning";
+        meaning.textContent = word.english;
+        text.append(term, meaning);
+        span.append(text, details);
         if (word.learned) {
             span.classList.add("learned");
             li.classList.add("learned");
@@ -187,8 +193,7 @@ function renderWords() {
 
         const deleteBtn = document.createElement("button");
         deleteBtn.textContent = "Delete";
-        deleteBtn.style.background = "#e74c3c";
-        deleteBtn.style.color = "white";
+        deleteBtn.className = "delete-button";
         deleteBtn.onclick = () => {
             showConfirm(
                 `Are you sure you want to delete word '${word.word}'?`,
@@ -210,7 +215,16 @@ function renderWords() {
 
     });
 
-    document.getElementById("wordListLabel").innerHTML = `Total ${filtered.length} word(s)`;
+    document.getElementById("wordListLabel").textContent =
+        `${filtered.length} ${filtered.length === 1 ? "word" : "words"}`;
+    const emptyState = document.getElementById("emptyState");
+    emptyState.classList.toggle("hidden", filtered.length > 0);
+    const hasWords = languageWords().length > 0;
+    document.getElementById("emptyTitle").textContent = hasWords ? "No matching words" : "Your word library is empty";
+    document.getElementById("emptyDescription").textContent = hasWords
+        ? "Try changing your search or filters."
+        : `Add your first ${selectedLanguage} word to start building your vocabulary.`;
+    document.getElementById("emptyAddBtn").classList.toggle("hidden", hasWords);
 
     updateStats();
 
@@ -229,7 +243,7 @@ function setLanguage(language) {
     selectedLetter = "";
     searchInput.value = "";
     categoryFilter.value = "";
-    document.querySelectorAll("#alphabetList a").forEach(link => {
+    document.querySelectorAll("#alphabetList button").forEach(link => {
         link.className = "alphabet-chip-inactive";
     });
     clearTimeout(nextQuestionTimer);
@@ -253,9 +267,11 @@ function renderTagFilters() {
 
     allTags.forEach(tag => {
         if (!tag) return;
-        const chip = document.createElement("span");
+        const chip = document.createElement("button");
+        chip.type = "button";
         chip.textContent = tag;
         chip.classList.add("filter-chip");
+        chip.setAttribute("aria-pressed", String(tag === selectedTag));
 
         if (tag === selectedTag) chip.classList.add("active");
 
@@ -276,6 +292,9 @@ function updateStats() {
     totalCount.textContent = total;
     learnedCount.textContent = learned;
     remainingCount.textContent = total - learned;
+    const percent = total ? Math.round(learned / total * 100) : 0;
+    document.getElementById("progressPercent").textContent = `${percent}%`;
+    document.getElementById("learningProgress").style.width = `${percent}%`;
 }
 
 function populateQuizTags() {
@@ -533,6 +552,7 @@ function updateProgress() {
 
 const darkToggle = document.getElementById("darkModeToggle");
 const sortToggle = document.getElementById("sortToggle");
+const sortToggleLabel = document.getElementById("sortToggleLabel");
 
 darkToggle.checked = localStorage.getItem("darkMode") === "true";
 
@@ -588,11 +608,6 @@ function showSection(section, button) {
 showVocabBtn.onclick = () => location.hash = "#vocab";
 showQuizBtn.onclick = () => location.hash = "#quiz";
 
-function setActiveButton(activeBtn) {
-    navButtons.forEach(btn => btn.classList.remove("active"));
-    activeBtn.classList.add("active");
-}
-
 setActiveButton(showVocabBtn);
 
 function moveIndicator(index) {
@@ -600,8 +615,12 @@ function moveIndicator(index) {
 }
 
 function setActiveButton(activeBtn) {
-    navButtons.forEach(btn => btn.classList.remove("active"));
+    navButtons.forEach(btn => {
+        btn.classList.remove("active");
+        btn.removeAttribute("aria-current");
+    });
     activeBtn.classList.add("active");
+    activeBtn.setAttribute("aria-current", "page");
 
     const index = navButtons.indexOf(activeBtn);
     moveIndicator(index);
@@ -675,6 +694,8 @@ openAddModal.onclick = () => {
 
     wordModal.classList.remove("hidden");
 };
+
+document.getElementById("emptyAddBtn").onclick = () => openAddModal.click();
 
 modalLanguage.onchange = () => {
     modalWord.placeholder = `${modalLanguage.value} word`;
@@ -828,7 +849,8 @@ function renderAlphabetList() {
     const alphabets = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 
     alphabets.forEach(alphabet => {
-        const alphaLink = document.createElement("a");
+        const alphaLink = document.createElement("button");
+        alphaLink.type = "button";
         alphaLink.onclick = () => filterByAlphabet(alphaLink, alphabet);
         alphaLink.textContent = alphabet;
         alphaLink.className = "alphabet-chip-inactive";
@@ -846,7 +868,7 @@ function filterByAlphabet(alphaLink, letter) {
     }
     else {
 
-        document.querySelectorAll("#alphabetList a").forEach(link => {
+        document.querySelectorAll("#alphabetList button").forEach(link => {
             link.classList.remove("alphabet-chip-active");
             link.classList.add("alphabet-chip-inactive");
         });

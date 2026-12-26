@@ -1,190 +1,206 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>LexiBridge</title>
+    <title>LexiBridge · Language workspace</title>
     <link rel="stylesheet" href="style.css" />
 </head>
-
 <body>
     <div class="container">
-
-        <!-- <button id="darkModeToggle">🌙 Dark Mode</button> -->
-        <header class="top-bar">
-            <h1>📘 LexiBridge</h1>
-
-            <label class="switch">
-                <input type="checkbox" id="darkModeToggle">
-                <span class="slider"></span>
-            </label>
-        </header>
-
-        <div class="language-picker">
-            <label for="languageFilter">Learning language</label>
-            <select id="languageFilter">
-                <option selected>French</option>
-                <option>Spanish</option>
-                <option>Italian</option>
-                <option>German</option>
-            </select>
-        </div>
-
-        <div class="nav-buttons">
-            <button id="showVocabBtn">📚 Vocabulary</button>
-            <button id="showQuizBtn">🧠 Quiz</button>
-            <div class="nav-indicator" id="navIndicator"></div>
-        </div>
-
-        <div class="card" id="vocabSection">
-            <div class="vocab-header">
-                <div style="float: left;">
-                    <h2>Vocabulary</h2>&nbsp;&nbsp;
+        <aside class="sidebar">
+            <header class="top-bar">
+                <div class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 32 32" fill="none"><path d="M5 7.5c4.2-1.5 7.9-.8 11 1.6 3.1-2.4 6.8-3.1 11-1.6v16c-4.2-1.5-7.9-.8-11 1.6-3.1-2.4-6.8-3.1-11-1.6v-16Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M16 9v16" stroke="currentColor" stroke-width="2"/></svg>
                 </div>
-                <div style="float: right;">
-                    <button id="openAddModal" style="margin-top: 25px;width: 120px;font-size: 14px;" class="smallBtn">➕
-                        Add Word</button>
-                </div>
+                <div class="brand-text"><h1>LexiBridge</h1><p>Language workspace</p></div>
+            </header>
 
-                <div class="import-export-container">
-                    <input type="file" id="importFile" accept=".json" hidden />
-                    <button class="smallBtn" style="margin-right: 5px;" onclick="triggerImport()">Import</button>
-                    <button class="smallBtn" onclick="triggerExport()">Export</button>
-                </div>
-
-                <input id="searchInput" placeholder="Search words..." />
-
-                <select id="categoryFilter">
-                    <option value="">All Categories</option>
-                    <option>Verb</option>
-                    <option>Noun</option>
-                    <option>Adjective</option>
-                    <option>Phrase</option>
-                </select>
-
-                <div class="tag-sort-container">
-                    <div>
-                        <div id="tagFilters" class="tag-filters"></div>
-                    </div>
-                    <div style="width: 130px; margin-top: 10px;">
-                        <div class="floatLeft">
-                            <label id="sortToggleLabel" for="sortToggle">Sort A→Z</label>&nbsp;&nbsp;
-                        </div>
-                        <div>
-                            <label class="switch">
-                                <input type="checkbox" checked="true" id="sortToggle">
-                                <span class="slider"></span>
-                            </label>
-                        </div>
-                    </div>
-                </div>
-
-                <div>
-                    <div id="alphabetList"></div>
-                </div>
-            </div>
-
-            <div style="margin: 10px;">
-                <span id="wordListLabel" class="wordListLabel"></span>
-                <ul id="wordList"></ul>
-            </div>
-        </div>
-
-        <div id="wordModal" class="modal hidden">
-            <div class="modal-content">
-
-                <h3 id="modalTitle">Add Word</h3>
-
-                <label for="modalLanguage">Language</label>
-                <select id="modalLanguage">
-                    <option>French</option>
+            <div class="language-picker">
+                <label for="languageFilter">Learning language</label>
+                <select id="languageFilter">
+                    <option selected>French</option>
                     <option>Spanish</option>
                     <option>Italian</option>
                     <option>German</option>
                 </select>
-                <input id="modalWord" placeholder="French word" aria-label="Word in selected language">
-                <input id="modalEnglish" placeholder="English meaning">
-
-                <select id="modalCategory">
-                    <option value="">Select Category</option>
-                    <option value="Verb">Verb</option>
-                    <option value="Noun">Noun</option>
-                    <option value="Adjective">Adjective</option>
-                </select>
-
-                <input id="modalTags" placeholder="Tags (comma separated)">
-
-                <div class="modal-actions">
-                    <button id="saveWordBtn">Save</button>
-                    <button id="closeModalBtn">Cancel</button>
-                </div>
-
-            </div>
-        </div>
-
-        <div class="card">
-            <h2>📊 Progress</h2>
-            <p>Total Words: <span id="totalCount">0</span></p>
-            <p>Learned: <span id="learnedCount">0</span></p>
-            <p>Remaining: <span id="remainingCount">0</span></p>
-        </div>
-
-        <div class="card hidden" id="quizSection">
-            <h2>🧠 Quiz Mode</h2>
-
-            <select id="quizCategory">
-                <option value="">All Categories</option>
-                <option>Verb</option>
-                <option>Noun</option>
-                <option>Adjective</option>
-                <option>Phrase</option>
-            </select>
-
-            <select id="quizTag">
-                <option value="">All Tags</option>
-            </select>
-
-            <button id="startQuizBtn">Start Quiz</button>
-
-            <div id="quizBox" class="quiz-box hidden">
-                <div class="progress">
-                    <div id="quizProgress" class="progress-bar"></div>
-                </div>
-
-                <p id="quizQuestion"></p>
-                <input id="quizAnswer" placeholder="Your answer..." />
-
-                <button id="submitAnswerBtn">Submit</button>
-                <button id="concludeQuizBtn">Conclude Quiz</button>
-
-                <p id="quizFeedback"></p>
-                <p id="quizScore"></p>
-                <p id="quizStreak">🔥 Streak: 0</p>
             </div>
 
-        </div>
+            <nav class="nav-buttons" aria-label="Workspace">
+                <span class="section-label">Workspace</span>
+                <button id="showVocabBtn" class="nav-button">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 5h7a3 3 0 0 1 3 3v12a4 4 0 0 0-4-3H4V5Zm16 0h-3a3 3 0 0 0-3 3v12a4 4 0 0 1 4-3h2V5Z"/></svg>
+                    Vocabulary
+                </button>
+                <button id="showQuizBtn" class="nav-button">
+                    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m13 2-9 12h7l-1 8 10-13h-7l0-7Z" stroke-linejoin="round"/></svg>
+                    Quiz
+                </button>
+                <div class="nav-indicator" id="navIndicator" aria-hidden="true"></div>
+            </nav>
 
-        <!-- Custom Confirm Modal -->
-        <div id="confirmModal" class="modal hidden">
-            <div class="modal-content">
-                <p id="confirmMessage">Are you sure?</p>
-                <div class="modal-actions">
-                    <button id="confirmYes">Yes</button>
-                    <button id="confirmNo">Cancel</button>
+            <section class="card progress-card" aria-labelledby="progressTitle">
+                <div class="progress-heading">
+                    <h2 id="progressTitle">Learning progress</h2>
+                    <span id="progressPercent">0%</span>
                 </div>
+                <div class="progress" aria-hidden="true"><div id="learningProgress" class="progress-bar"></div></div>
+                <div class="stat-list">
+                    <div><span>Total words</span><strong id="totalCount">0</strong></div>
+                    <div><span>Learned</span><strong id="learnedCount">0</strong></div>
+                    <div><span>Remaining</span><strong id="remainingCount">0</strong></div>
+                </div>
+            </section>
+
+            <div class="theme-control">
+                <label for="darkModeToggle">Dark appearance</label>
+                <label class="switch">
+                    <input type="checkbox" id="darkModeToggle" aria-label="Dark appearance">
+                    <span class="slider"></span>
+                </label>
             </div>
-        </div>
+        </aside>
 
-        <div id="toast" class="toast hidden"></div>
+        <main class="workspace">
+            <section class="card" id="vocabSection" aria-labelledby="vocabTitle">
+                <div class="vocab-header">
+                    <div>
+                        <p class="eyebrow">Word library</p>
+                        <h2 id="vocabTitle">Vocabulary</h2>
+                        <p class="subheading">Organize and review your saved words.</p>
+                    </div>
+                    <button id="openAddModal" class="primary-button">
+                        <span aria-hidden="true">＋</span> Add word
+                    </button>
+                </div>
 
-        <audio id="correctSound" src="assets/rightanswer.mp3"></audio>
-        <audio id="wrongSound" src="assets/wronganswer.mp3"></audio>
-        <audio id="complete" src="assets/complete.mp3"></audio>
+                <div class="library-tools">
+                    <div class="filter-row">
+                        <div class="field search-field">
+                            <label for="searchInput">Search</label>
+                            <input id="searchInput" type="search" placeholder="Word, meaning or tag">
+                        </div>
+                        <div class="field">
+                            <label for="categoryFilter">Category</label>
+                            <select id="categoryFilter">
+                                <option value="">All categories</option>
+                                <option>Verb</option>
+                                <option>Noun</option>
+                                <option>Adjective</option>
+                                <option>Phrase</option>
+                            </select>
+                        </div>
+                    </div>
+                    <details class="browse-details">
+                        <summary>Browse by letter</summary>
+                        <div id="alphabetList" aria-label="Alphabet filter"></div>
+                    </details>
+                    <div id="tagFilters" class="tag-filters"></div>
+                </div>
 
+                <div class="list-heading">
+                    <span id="wordListLabel" class="wordListLabel"></span>
+                    <div class="sort-control">
+                        <label id="sortToggleLabel" for="sortToggle">Sort A→Z</label>
+                        <label class="switch">
+                            <input type="checkbox" checked id="sortToggle" aria-label="Sort ascending">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                </div>
+                <ul id="wordList"></ul>
+                <div id="emptyState" class="empty-state hidden">
+                    <div class="empty-icon" aria-hidden="true">Aa</div>
+                    <h3 id="emptyTitle">Your word library is empty</h3>
+                    <p id="emptyDescription">Add your first word to start building your vocabulary.</p>
+                    <button id="emptyAddBtn" class="primary-button">＋ Add word</button>
+                </div>
+
+                <div class="import-export-container">
+                    <input type="file" id="importFile" accept=".json" hidden />
+                    <button class="secondary-button" onclick="triggerImport()">Import JSON</button>
+                    <button class="secondary-button" onclick="triggerExport()">Export JSON</button>
+                </div>
+            </section>
+
+            <section class="card hidden" id="quizSection" aria-labelledby="quizTitle">
+                <p class="eyebrow">Practice</p>
+                <h2 id="quizTitle">Quiz mode</h2>
+                <p class="subheading">Practice translating words in your selected language.</p>
+                <div class="filter-row quiz-filters">
+                    <div class="field">
+                        <label for="quizCategory">Category</label>
+                        <select id="quizCategory">
+                            <option value="">All categories</option>
+                            <option>Verb</option><option>Noun</option><option>Adjective</option><option>Phrase</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="quizTag">Tag</label>
+                        <select id="quizTag"><option value="">All tags</option></select>
+                    </div>
+                </div>
+                <button id="startQuizBtn" class="primary-button">Start quiz</button>
+                <div id="quizBox" class="quiz-box hidden">
+                    <div class="progress"><div id="quizProgress" class="progress-bar"></div></div>
+                    <p id="quizQuestion"></p>
+                    <input id="quizAnswer" placeholder="English meaning" aria-label="English meaning" />
+                    <div class="quiz-actions">
+                        <button id="submitAnswerBtn" class="primary-button">Submit</button>
+                        <button id="concludeQuizBtn" class="secondary-button">Conclude quiz</button>
+                    </div>
+                    <p id="quizFeedback" aria-live="polite"></p>
+                    <p id="quizScore"></p>
+                    <p id="quizStreak">Streak: 0</p>
+                </div>
+            </section>
+        </main>
     </div>
 
+    <div id="wordModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal-content">
+            <p class="eyebrow">Word library</p>
+            <h3 id="modalTitle">Add Word</h3>
+            <div class="field">
+                <label for="modalLanguage">Language</label>
+                <select id="modalLanguage"><option>French</option><option>Spanish</option><option>Italian</option><option>German</option></select>
+            </div>
+            <div class="field">
+                <label for="modalWord">Word</label>
+                <input id="modalWord" placeholder="French word">
+            </div>
+            <div class="field">
+                <label for="modalEnglish">English meaning</label>
+                <input id="modalEnglish" placeholder="English meaning">
+            </div>
+            <div class="field">
+                <label for="modalCategory">Category</label>
+                <select id="modalCategory"><option value="">Select category</option><option>Verb</option><option>Noun</option><option>Adjective</option><option>Phrase</option></select>
+            </div>
+            <div class="field">
+                <label for="modalTags">Tags</label>
+                <input id="modalTags" placeholder="Comma separated">
+            </div>
+            <div class="modal-actions">
+                <button id="closeModalBtn" class="secondary-button">Cancel</button>
+                <button id="saveWordBtn" class="primary-button">Save word</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="confirmModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="confirmMessage">
+        <div class="modal-content">
+            <h3 id="confirmMessage">Are you sure?</h3>
+            <div class="modal-actions">
+                <button id="confirmNo" class="secondary-button">Cancel</button>
+                <button id="confirmYes" class="primary-button">Confirm</button>
+            </div>
+        </div>
+    </div>
+    <div id="toast" class="toast hidden" role="status"></div>
+    <audio id="correctSound" src="assets/rightanswer.mp3"></audio>
+    <audio id="wrongSound" src="assets/wronganswer.mp3"></audio>
+    <audio id="complete" src="assets/complete.mp3"></audio>
     <script src="app.js"></script>
 </body>
-
 </html>
